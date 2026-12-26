@@ -157,6 +157,8 @@ const RACE='2027-03-28',W1='2026-12-28';
 
 let db={log:{},gate:{g1:null,g2:null,g3:null}};
 try{const r=localStorage.getItem(KEY);if(r){const s=JSON.parse(r);db={kg:s.kg,log:s.log||{},gate:Object.assign(db.gate,s.gate||{})}}}catch(e){}
+/* Pas 1 blev gennemført, før appen fandtes: lægges ind én gang. Knætal udfyldes af brugeren. */
+if(!(db.log.w0&&db.log.w0.done))db.log.w0=Object.assign({},db.log.w0,{done:'2026-12-26',min:'48',km:'2,75',ch:Object.fromEntries([...Array(13).keys()].map(i=>[i,true])),note:(db.log.w0&&db.log.w0.note)||'11 min. til 3 runder styrke. Meget forpustet efter opvarmningen.'});
 let saveErr=false;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));saveErr=false}catch(e){saveErr=true}};
 
@@ -209,8 +211,10 @@ function sessions(w){
 }
 const TEST={'2027-01-31':['Porttest: 3 km gå/løb',[['3 km til fods','Med grønt lys: skift mellem løb og gang. Uden grønt lys: gang. Markér porten under Mere.']]],'2027-02-28':['Porttest: 8 km til fods',[['8 km til fods','Gang med korte løbestykker. Alle stationer skal være prøvet. Markér porten under Mere.']]]};
 function core(w){
- if(w===0)return[{id:'w0',w:0,type:'S',date:'2026-12-26',title:'Pas 1: gang og styrke',min:35,items:[ex('Opvarmning, 5 min.','Rolig gang.'),ex('Gang, 15 min.','Rask, men du skal kunne tale i hele sætninger. Pas på glatte steder.'),
-  ex('Rejse og sætte sig','2 × 8 fra en stol, roligt ned'),ex('Hofteløft','2 × 12'),ex('Lave step-ups','2 × 6 pr. ben, hold i gelænderet'),ex('Lægløft med støtte','2 × 12'),ex('Armstrækninger','2 × 10 mod væg eller bord'),ex('Dead bug','2 × 6 pr. side'),COOL]}];
+ if(w===0)return[{id:'w0',w:0,type:'S',date:'2026-12-26',title:'Pas 1: gang, løb, stationer og styrke',items:[
+  ex('Gang, 5 min.','6 km/t'),ex('5 intervaller: løb og gang','1 min. løb 9 km/t + 2 min. gang 6 km/t'),ex('SkiErg 500 m','Tid 2:28,1'),ex('Roning 500 m','Tid 2:07,3'),ex('Pause','3–4 min.'),
+  ex('Squats til bold (6 kg)','3 × 8'),ex('Rygbøjninger','3 × 12'),ex('Step-ups på bænk','3 × 6 pr. ben'),ex('Lægløft','3 × 12'),ex('Triceps push-ups','3 × 10, fra gulv til strakte arme'),ex('Dead bug','3 × 6 pr. side'),
+  ex('Pause','3–5 min.'),ex('Gang, 5 min.','6 km/t')]}];
  const mon=addDays(W1,(w-1)*7),mk=(t,title,items,o)=>Object.assign({id:'w'+w+t,w,type:t,date:addDays(mon,WD[t]),title,items},o||{});
  if(w===11)return[];
  const S=mk('S','Styrke',strength(w));
@@ -245,7 +249,7 @@ function runItems(s){
 const itemsOf=s=>s.run?runItems(s):s.items;
 
 /* Hvilke Hyrox-discipliner træner øvelsen til */
-const TRAINS=[[/^(Opvarmning|Nedtrapning|Mobilitet)/,'Skadesforebyggelse til alle stationer'],[/^Rejse/,'Wall balls · Sled push'],[/^Hofteløft/,'Sled pull · Lunges · Løb'],[/^Lave step/,'Lunges · Sled push · Løb'],[/^Lægløft/,'Løb · Wall balls · Sled push'],[/^Armstræk/,'Burpee broad jumps · Sled push'],[/^Roning med/,'Roning · Sled pull · Farmers carry'],[/^Dead bug/,'SkiErg · Farmers carry · Sled push'],[/^Cykel/,'Kondition til løb, SkiErg og roning'],[/^SkiErg/,'SkiErg'],[/^Sled push/,'Sled push'],[/^Sled pull/,'Sled pull'],[/^Roning/,'Roning'],[/^Burpee/,'Burpee broad jumps'],[/^Farmers/,'Farmers carry'],[/^Lunges/,'Sandbag lunges'],[/^Wall/,'Wall balls'],[/^Efter hver km/,'SkiErg · Sled push og pull · Roning'],[/(Gang|gang|til fods|Trin |løb|Gå videre)/,'Løbet, 8 × 1 km']];
+const TRAINS=[[/^Pause/,''],[/^Squats/,'Wall balls · Sled push'],[/^Rygbøj/,'Sled pull · Roning'],[/^Step-ups/,'Lunges · Sled push · Løb'],[/^Triceps/,'Burpee broad jumps · Sled push'],[/^5 intervaller/,'Løbet, 8 × 1 km'],[/^(Opvarmning|Nedtrapning|Mobilitet)/,'Skadesforebyggelse til alle stationer'],[/^Rejse/,'Wall balls · Sled push'],[/^Hofteløft/,'Sled pull · Lunges · Løb'],[/^Lave step/,'Lunges · Sled push · Løb'],[/^Lægløft/,'Løb · Wall balls · Sled push'],[/^Armstræk/,'Burpee broad jumps · Sled push'],[/^Roning med/,'Roning · Sled pull · Farmers carry'],[/^Dead bug/,'SkiErg · Farmers carry · Sled push'],[/^Cykel/,'Kondition til løb, SkiErg og roning'],[/^SkiErg/,'SkiErg'],[/^Sled push/,'Sled push'],[/^Sled pull/,'Sled pull'],[/^Roning/,'Roning'],[/^Burpee/,'Burpee broad jumps'],[/^Farmers/,'Farmers carry'],[/^Lunges/,'Sandbag lunges'],[/^Wall/,'Wall balls'],[/^Efter hver km/,'SkiErg · Sled push og pull · Roning'],[/(Gang|gang|til fods|Trin |løb|Gå videre)/,'Løbet, 8 × 1 km']];
 const trains=n=>{const m=TRAINS.find(a=>a[0].test(n));return m?m[1]:''};
 
 /* Skøn: MET × 3,5 × kg / 200 pr. minut */
@@ -254,7 +258,7 @@ function parts(s){
  if(s.type==='H'||s.type==='X'||s.type==='R')return null;
  const w=s.w,walk=m=>[m,4.3];
  if(s.type==='G'){const m=parseInt(s.items[0].n.replace('Gang, ',''),10);return[walk(m)].concat(s.items.length>1?[[10,2.5]]:[])}
- if(w===0)return[walk(23),[12,4.5]];
+ if(w===0)return[walk(20),[5,8.8],[5,8],[11,5],[7,2]];
  if(s.type==='S')return[walk(8),[w===13?10:w<=2||w===4?18:w<=8?25:28,w<=4?4.5:5]];
  if(s.type==='L'){const t=WALK[w-1];if(walkOnly())return[walk(t+8)];const r=RUN[L(s.id).lv!=null?L(s.id).lv:runLevel(s.id)],run=r[0]*r[2]/60;return[walk(8+Math.max(0,t-run)),[run,8.5]]}
  if(s.type==='K')return[[w<=3?20:w<=8?30:w===13?20:35,6],[10,2.5]];
@@ -268,7 +272,7 @@ function energy(s){const p=parts(s);if(!p)return null;let min=p.reduce((a,x)=>a+
 const energyText=s=>{const e=energy(s);return e?'Ca. '+e.kcal+' kcal · '+e.min+' min.':''};
 
 /* Skærmbillede til deling */
-const short=x=>x.n+(/^(Opvarmning|Nedtrapning)/.test(x.n)||/^(Gang,|Rask gang|Trin|Gå videre|500 m til|Mobilitet)/.test(x.n)?'':/^(Rejse|Hofte|Lave|Lægløft|Armst|Roning med|Dead)/.test(x.n)?': '+x.d.split(/,| fra | med | mod | eller /)[0]:/^(Farmers|Wall)/.test(x.n)?' ('+x.d.split('. ')[0].replace(/\.$/,'')+')':'');
+const short=x=>x.n+(/^(Opvarmning|Nedtrapning)/.test(x.n)||/^(Gang,|Rask gang|Trin|Gå videre|500 m til|Mobilitet)/.test(x.n)?'':/^(Squats|Rygbøj|Step-ups|Triceps|Rejse|Hofte|Lave|Lægløft|Armst|Roning med|Dead)/.test(x.n)?': '+x.d.split(/,| fra | med | mod | eller /)[0]:/^(Farmers|Wall)/.test(x.n)?' ('+x.d.split('. ')[0].replace(/\.$/,'')+')':'');
 function shareLines(s){let it=itemsOf(s);const walks=it.filter(x=>x.n==='500 m til fods').length;if(walks)it=it.filter(x=>x.n!=='500 m til fods');const l=it.map(x=>s.day||s.type==='P'||s.type==='R'?(x.n==='Hvile'?x.d:x.n):short(x));if(walks)l.splice(1,0,'500 m til fods før hver station');return l}
 function shareView(s){const e=energyText(s);
  return'<div class="card hero" style="margin-bottom:8px"><div class="mut">Hyrox 2027 · '+nice(s.date)+' · '+Math.max(0,days(s.date,RACE))+' dage til start</div><h1 style="margin:4px 0">'+esc(s.title)+'</h1><div class="mut">'+e+'</div></div><div class="card">'+shareLines(s).map(t=>'<div class="li" style="padding:6px 2px;justify-content:flex-start">• '+esc(t)+'</div>').join('')+'</div><div class="btns">'+(navigator.share?'<button class="btn p" data-send="'+s.id+'">Send som tekst</button>':'')+'<button class="btn" data-closeshare>Luk</button></div>'}
