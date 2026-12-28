@@ -134,6 +134,7 @@ nav button{font-size:10px}
 .ex-r .nm small{font-size:13px;line-height:1.4}
 .k{display:grid;grid-template-columns:repeat(11,1fr);gap:3px}.k button{min-height:42px;border-radius:8px;border:1px solid var(--line);background:var(--inp);color:var(--txt);font:inherit;padding:0}
 .k button.on{background:var(--acc);color:var(--onacc);border-color:var(--acc);font-weight:800}.k button.on.hi{background:var(--red);color:#1a0505;border-color:var(--red)}
+.card select,.card input,.card textarea,#app>input{width:100%;box-sizing:border-box;min-height:44px;background:var(--inp);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit}
 .tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:99px;padding:2px 8px;color:var(--mut);margin-left:6px}
 </style>
 </head>
@@ -155,12 +156,25 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isNaN(n)?null:n};
 const RACE='2027-03-28',W1='2026-12-28';
 
-let db={log:{},gate:{g1:null,g2:null,g3:null}};
-try{const r=localStorage.getItem(KEY);if(r){const s=JSON.parse(r);db={kg:s.kg,log:s.log||{},gate:Object.assign(db.gate,s.gate||{})}}}catch(e){}
+let db={log:{},gate:{g1:null,g2:null,g3:null},act:{},day:{},seed:0};
+try{const r=localStorage.getItem(KEY);if(r){const s=JSON.parse(r);db={kg:s.kg,log:s.log||{},gate:Object.assign(db.gate,s.gate||{}),act:s.act||{},day:s.day||{},seed:s.seed||0}}}catch(e){}
 /* Pas 1 blev gennemført, før appen fandtes: lægges ind én gang. Knætal udfyldes af brugeren. */
-if(!(db.log.w0&&db.log.w0.done))db.log.w0=Object.assign({},db.log.w0,{done:'2026-12-26',min:'48',km:'2,75',ch:Object.fromEntries([...Array(13).keys()].map(i=>[i,true])),note:(db.log.w0&&db.log.w0.note)||'11 min. til 3 runder styrke. Meget forpustet efter opvarmningen.'});
+if(!db.seed&&!(db.log.w0&&db.log.w0.done))db.log.w0=Object.assign({},db.log.w0,{done:'2026-12-26',min:'48',km:'2,75',ch:Object.fromEntries([...Array(13).keys()].map(i=>[i,true])),note:(db.log.w0&&db.log.w0.note)||'11 min. til 3 runder styrke. Meget forpustet efter opvarmningen.'});
+/* Padel 27/12 og gåturen 28/12 blev oplyst, før dagsloggen fandtes */
+const seeded=db.seed<2;
+if(seeded){const add=(d,a)=>{(db.act[d]=db.act[d]||[]).push(a)};add('2026-12-27',{t:'Padel',min:'120',km:'',txt:'2 timers padel'});add('2026-12-28',{t:'Gang',min:'70',km:'6,5',txt:'Morgentur'});db.seed=2}
+/* Træningen 28/12, som brugeren har oplyst den. Egne indtastninger bevares. */
+const seeded3=db.seed<3;
+if(seeded3){const o=db.log.w1S||{},ids=[...Array(9).keys()];
+ db.log.w1S=Object.assign({},o,{done:o.done||'2026-12-28',lw:1,cut:0,wm:0,ch:Object.assign(Object.fromEntries(ids.map(i=>[i,true])),o.ch),
+  did:Object.assign(Object.fromEntries(['5 min. løbebånd, 6 km/t','Squats til medicinbold, 2 × 8','Glutebridges, 2 × 12, hold 2 sek. på toppen','2 × 6 pr. ben','2 × 12','2 × 10','Rows med 2 × 16 kg kettlebells, 2 × 8','2 × 6–10 pr. side','5 min. løbebånd, 6 km/t'].map((t,i)=>[i,t])),o.did),
+  note:o.note||'Plus farmers carry 200 m (2 × 16 kg) og 3 runder knætræning.'});
+ const day=db.act['2026-12-28']=db.act['2026-12-28']||[];
+ [{t:'Hyrox-stationer',min:'',km:'',txt:'Farmers carry 200 m, 2 × 16 kg kettlebells'},{t:'Knætræning',min:'',km:'',txt:'3 runder:\nWall sit med bold mellem benene, 40 sek.\nTerminal knee extension med elastik, 12 langsomme pr. ben\nTibialis raise mod væg, 12'}].forEach(a=>{if(!day.some(x=>x.t===a.t&&x.txt===a.txt))day.push(a)});
+ db.seed=3}
 let saveErr=false;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));saveErr=false}catch(e){saveErr=true}};
+if(seeded||seeded3)save();
 
 /* ---------- PLAN ---------- */
 /* Gå/løb-trin: et trin op efter hvert løbepas med rolige knæ, et trin ned efter et pas med reaktion */
@@ -168,7 +182,7 @@ const RUN=[[60,120,6],[60,120,8],[60,90,8],[90,90,8],[120,90,7],[120,60,8],[180,
 const sec=s=>s<120?s+' sek.':(s/60)+' min.';
 const WALK=[20,25,30,35,30,40,45,50,55,60,0,60,30];
 /* Stationer: [ski m, ro m, sled push kg, sled pull kg, sled m, farmers kg, farmers m, sandbag kg, lunges m, wallball kg, wallball reps, burpees m] */
-const ST={1:[250,250,0,0,20,12,50,0,20,3,15,10],2:[300,300,50,40,20,12,80,0,30,3,20,15],3:[400,400,70,50,25,16,100,0,30,4,25,20],4:[300,300,70,50,25,16,80,0,30,4,20,20],
+const ST={1:[250,250,0,0,20,16,100,0,20,3,15,10],2:[300,300,50,40,20,16,100,0,30,3,20,15],3:[400,400,70,50,25,16,100,0,30,4,25,20],4:[300,300,70,50,25,16,100,0,30,4,20,20],
 5:[500,500,90,60,37,16,120,10,40,4,35,30],6:[600,600,100,70,37,20,140,10,50,4,45,30],7:[750,750,115,80,50,20,160,10,60,6,45,40],8:[800,800,125,90,50,24,160,15,60,6,50,40],
 9:[1000,1000,152,103,50,24,200,20,60,6,60,40],12:[600,600,125,90,37,24,100,15,40,6,40,30],13:[300,300,90,60,25,16,60,0,20,4,15,10]};
 const WD={S:0,L:2,T:4,K:6};
@@ -177,7 +191,7 @@ const NOTE={1:'Lær øvelserne. Alt må føles for let.',4:'Aflastning. XRT73-tu
 const ex=(n,d)=>({n,d});
 const WARM=ex('Opvarmning, 5 min.','Rolig gang og bløde knæ- og hoftecirkler.');
 const COOL=ex('Nedtrapning, 3 min.','Rolig gang og stræk af lægge og forlår.');
-const strength=w=>{const r=w===13?1:w<=2||w===4?2:3,n=w<=3?8:w<=8?10:12,h=w>=5&&w<13;
+const strength=(w,cut)=>{const r=Math.max(1,(w===13?1:w<=2||w===4?2:3)-(cut||0)),n=w<=3?8:w<=8?10:12,h=w>=5&&w<13;
  return [WARM,ex('Rejse og sætte sig',r+' × '+n+(h?' med en vægt ind mod brystet':' fra en stol, roligt ned')),ex('Hofteløft',r+' × '+(n+4)+(w>=7?', gerne ét ben ad gangen':'')),
  ex('Lave step-ups',r+' × '+(n-2)+' pr. ben, hold i gelænderet'+(h?', evt. let vægt':'')),ex('Lægløft med støtte',r+' × '+(n+4)),ex('Armstrækninger',r+' × '+n+(w<=4?' mod væg eller bord':' mod bænk eller gulv')),
  ex('Roning med elastik eller håndvægt',r+' × '+n),ex('Dead bug',r+' × 6–10 pr. side'),COOL]};
@@ -192,6 +206,8 @@ const stations=(w,part)=>{const s=ST[w];if(!s)return[];const A=[
  ex('Wall balls '+s[10]+' stk.',s[9]+' kg. Sæt dig til en bænk for fast dybde. Del i små sæt.')];
  return part==='A'?A:part==='B'?B:A.concat(B)};
 
+const stItems=w=>{const part=w<=4?(w%2?'A':'B'):(w>=7?'all':(w%2?'A':'B'));
+ return w>=7&&w<=9?[WARM].concat(stations(w,'all').reduce((a,s)=>a.concat([ex('500 m til fods','Før næste station.'),s]),[]),[COOL]):[WARM].concat(stations(w,part),w>=5?[ex('10 min. gang','Lige efter stationerne.')]:[],[COOL])};
 const walkOnly=()=>db.gate.g1!==true||db.gate.g2===false;
 /* Hver dag har en plan: pas, gang, hvile, ski eller porttest */
 function sessions(w){
@@ -225,9 +241,7 @@ function core(w){
   S.date=addDays(mon,3);return[T,S];}
  if(w===13){T=mk('T','Kort gennemgang af alle stationer',[WARM].concat(stations(13,'all'),[COOL]),{date:addDays(mon,1)});K.date=addDays(mon,3);
   return[S,T,K,{id:'race',w:13,type:'R',date:RACE,title:'Hyrox Doubles med Alexander',items:[ex('Løb eller gå sammen','I følges ad på alle 8 kilometer.'),ex('Del stationerne','Alexander tager lunges, burpees og de fleste wall balls.'),ex('Stop ved advarselstegn','Bryst, svimmelhed, hævet eller låst knæ.')]}];}
- const part=w<=4?(w%2?'A':'B'):(w>=7?'all':(w%2?'A':'B'));
- const st=w>=7&&w<=9?[WARM].concat(stations(w,'all').reduce((a,s,i)=>a.concat([ex('500 m til fods','Før næste station.'),s]),[]),[COOL]):[WARM].concat(stations(w,part),w>=5?[ex('10 min. gang','Lige efter stationerne.')]:[],[COOL]);
- T=mk('T',w<=4?'Stationer: teknik':'Stationer og gang',st);
+ T=mk('T',w<=4?'Stationer: teknik':'Stationer og gang',stItems(w));
  let list=[S,L,T,K];
  if(w===4){list=[S,T,K];S.date=addDays(mon,3);T.date=addDays(mon,5)}
  if(w===5||w===9){const d=w===5?'2027-01-31':'2027-02-28';list=list.filter(a=>a.type!=='K');list.push({id:'test'+w,w,type:'P',date:d,title:TEST[d][0],items:TEST[d][1].map(a=>ex(a[0],a[1]))})}
@@ -241,26 +255,63 @@ const bad=l=>l.swell||(l.kb!=null&&l.kb>3)||(l.ka!=null&&l.ka>3)||(l.kn!=null&&l
 const doneList=()=>all().filter(s=>L(s.id).done).sort((a,b)=>(L(a.id).done+a.id)<(L(b.id).done+b.id)?-1:1);
 function runLevel(exceptId){let lv=0;doneList().forEach(s=>{if(s.type!=='L'||s.id===exceptId)return;const l=L(s.id);if(l.walk)return;if(bad(l))lv=Math.max(0,lv-1);else if(l.kn!=null)lv=Math.min(RUN.length-1,lv+1)});return lv}
 function runItems(s){
- const m=WALK[s.w-1];
+ const m=adapt(s).walk||WALK[s.w-1];
  if(walkOnly()){return[WARM,ex('Rask gang, '+m+' min.',db.gate.g2===false?'Planen er ændret til ren gang.':'Løb åbner, når knæene er undersøgt og har grønt lys (Mere → Porte).'),COOL]}
  const lv=L(s.id).lv!=null?L(s.id).lv:runLevel(s.id),r=RUN[lv];
  return[WARM,ex('Trin '+(lv+1)+': '+r[2]+' × '+sec(r[0])+' løb + '+sec(r[1])+' gang','Snakketempo. Gør det ondt, går du resten.'),ex('Gå videre til i alt '+m+' min.','Rask gang efter intervallerne.'),COOL];
 }
-const itemsOf=s=>s.run?runItems(s):s.items;
+/* ---------- DAGSLOG OG TILPASNING ---------- */
+const TYPES={'Gang':[4.3,1],'Løb':[8.5,3],'Knætræning':[3,.5],'Styrke':[5,1.5],'Hyrox-stationer':[7,2],'SkiErg / roning':[7,1],'Cykel':[6,.5],'Padel':[7,4],'Golf':[4,.6],'Ski':[6,2],'Andet':[5,1.5]};
+const acts=d=>db.act[d]||[];
+const load=d=>acts(d).reduce((a,x)=>a+(num(x.min)||0)*(TYPES[x.t]||TYPES.Andet)[1],0);
+/* Alle knæsignaler med dato */
+function kneeSignals(){const r=[];Object.keys(db.log).forEach(id=>{const l=db.log[id],s=find(id);if(!s)return;const d=l.done||s.date;
+  if(l.kb!=null)r.push({d,v:l.kb});if(l.ka!=null)r.push({d,v:l.ka});if(l.kn!=null)r.push({d:addDays(d,1),v:l.kn,m:true});if(l.swell)r.push({d,v:10,swell:true})});
+ Object.keys(db.day).forEach(d=>{const x=db.day[d];if(x.m!=null)r.push({d,v:x.m,m:true});if(x.swell)r.push({d,v:10,swell:true})});
+ return r.sort((a,b)=>a.d<b.d?-1:1)}
+const reaction=()=>{const t=today(),from=addDays(t,-7);return kneeSignals().some(k=>k.d>from&&k.d<=t&&k.v>3)};
+/* Uge-niveau efter leverance: en uge tæller, når mindst halvdelen af passene er gennemført */
+function levelFor(w){if(w<2||w===10||w===11||w===13)return w;let lv=1;const t=today();
+ for(let k=1;k<w;k++){if(k===11)continue;const l=core(k).filter(x=>!x.opt);if(l[l.length-1].date>=t){lv+=1;continue}
+  if(l.filter(x=>L(x.id).done).length*2>=l.length)lv+=1;if(k===10)lv+=1}
+ lv=Math.min(lv,w);return lv===10||lv===11?9:lv}
+/* Længste gåtur de sidste 14 dage, som knæet bagefter har godkendt */
+function calmWalk(){const t=today(),k=kneeSignals();let best=0;for(let i=0;i<14;i++){const d=addDays(t,-i),after=k.filter(x=>x.m&&x.d>d&&x.d<=addDays(d,2));
+  if(!after.length||after.some(x=>x.v>3))continue;acts(d).forEach(a=>{if(a.t==='Gang')best=Math.max(best,num(a.min)||0)})}return best}
+function adapt(s){
+ const l=L(s.id),base={lw:s.w,cut:0,walk:0,why:[]};
+ if(l.done)return Object.assign(base,{lw:l.lw||s.w,cut:l.cut||0,walk:l.wm||0});
+ const t=today();if(!s.w||s.date<t||s.type==='R'||s.type==='P'||s.type==='X'||s.type==='H')return base;
+ const why=base.why,re=reaction()&&s.date<=addDays(t,7),heavy=load(s.date)+load(addDays(s.date,-1))>=150;
+ if(s.type==='S'||(s.type==='T'&&s.w!==10&&s.w!==13)){const lv=levelFor(s.w);if(lv<s.w){base.lw=lv;why.push('Vægte og distancer holdes på uge '+lv+'-niveau, fordi der mangler gennemførte pas. Vi springer ikke trin over.')}}
+ if(re){base.cut=1;if(s.type==='T'&&s.w!==10&&s.w!==13&&base.lw>1){base.lw=base.lw-1;if(base.lw===11||base.lw===10)base.lw=9}why.push('Knæet har reageret inden for 7 dage: ét sæt mindre, lettere stationer og kortere gang.')}
+ else if(heavy&&(s.type==='S'||s.type==='T')){base.cut=1;why.push('Stor belastning i dag eller i går: ét sæt mindre.')}
+ if(s.type==='G'||s.type==='L'){const plan=s.type==='G'?parseInt(s.items[0].n.replace('Gang, ',''),10):WALK[s.w-1];
+  if(re){base.walk=Math.max(15,Math.round(plan*.7/5)*5)}
+  else if(s.w!==13){const up=Math.min(60,plan+10,Math.round(calmWalk()*.8/5)*5);if(up>plan){base.walk=up;why.push('Du går allerede længere end planen, og knæet har været roligt: gåturen er sat op til '+up+' min.')}}
+  if(heavy&&!base.walk){base.walk=Math.max(15,Math.round(plan*.7/5)*5);why.push('Stor belastning i dag eller i går: kortere gang.')}}
+ return base}
+function itemsOf(s){
+ if(s.run)return runItems(s);
+ const a=adapt(s);
+ if(s.type==='S'&&s.w&&s.w!==10)return strength(a.lw,a.cut);
+ if(s.type==='T'&&s.w!==10&&s.w!==13)return stItems(a.lw);
+ if(s.type==='G'&&a.walk)return[ex('Gang, '+a.walk+' min.',s.items[0].d)].concat(s.items.slice(1));
+ return s.items}
 
 /* Hvilke Hyrox-discipliner træner øvelsen til */
 const TRAINS=[[/^Pause/,''],[/^Squats/,'Wall balls · Sled push'],[/^Rygbøj/,'Sled pull · Roning'],[/^Step-ups/,'Lunges · Sled push · Løb'],[/^Triceps/,'Burpee broad jumps · Sled push'],[/^5 intervaller/,'Løbet, 8 × 1 km'],[/^(Opvarmning|Nedtrapning|Mobilitet)/,'Skadesforebyggelse til alle stationer'],[/^Rejse/,'Wall balls · Sled push'],[/^Hofteløft/,'Sled pull · Lunges · Løb'],[/^Lave step/,'Lunges · Sled push · Løb'],[/^Lægløft/,'Løb · Wall balls · Sled push'],[/^Armstræk/,'Burpee broad jumps · Sled push'],[/^Roning med/,'Roning · Sled pull · Farmers carry'],[/^Dead bug/,'SkiErg · Farmers carry · Sled push'],[/^Cykel/,'Kondition til løb, SkiErg og roning'],[/^SkiErg/,'SkiErg'],[/^Sled push/,'Sled push'],[/^Sled pull/,'Sled pull'],[/^Roning/,'Roning'],[/^Burpee/,'Burpee broad jumps'],[/^Farmers/,'Farmers carry'],[/^Lunges/,'Sandbag lunges'],[/^Wall/,'Wall balls'],[/^Efter hver km/,'SkiErg · Sled push og pull · Roning'],[/(Gang|gang|til fods|Trin |løb|Gå videre)/,'Løbet, 8 × 1 km']];
 const trains=n=>{const m=TRAINS.find(a=>a[0].test(n));return m?m[1]:''};
 
 /* Skøn: MET × 3,5 × kg / 200 pr. minut */
-const weight=()=>num(db.kg)||90;
+const weight=()=>num(db.kg)||92;
 function parts(s){
  if(s.type==='H'||s.type==='X'||s.type==='R')return null;
- const w=s.w,walk=m=>[m,4.3];
- if(s.type==='G'){const m=parseInt(s.items[0].n.replace('Gang, ',''),10);return[walk(m)].concat(s.items.length>1?[[10,2.5]]:[])}
+ const a=adapt(s),w=(s.type==='S'||s.type==='T')?a.lw:s.w,walk=m=>[m,4.3];
+ if(s.type==='G'){const m=parseInt(itemsOf(s)[0].n.replace('Gang, ',''),10);return[walk(m)].concat(s.items.length>1?[[10,2.5]]:[])}
  if(w===0)return[walk(20),[5,8.8],[5,8],[11,5],[7,2]];
- if(s.type==='S')return[walk(8),[w===13?10:w<=2||w===4?18:w<=8?25:28,w<=4?4.5:5]];
- if(s.type==='L'){const t=WALK[w-1];if(walkOnly())return[walk(t+8)];const r=RUN[L(s.id).lv!=null?L(s.id).lv:runLevel(s.id)],run=r[0]*r[2]/60;return[walk(8+Math.max(0,t-run)),[run,8.5]]}
+ if(s.type==='S')return[walk(8),[Math.round((w===13?10:w<=2||w===4?18:w<=8?25:28)*(a.cut?.7:1)),w<=4?4.5:5]];
+ if(s.type==='L'){const t=a.walk||WALK[w-1];if(walkOnly())return[walk(t+8)];const r=RUN[L(s.id).lv!=null?L(s.id).lv:runLevel(s.id)],run=r[0]*r[2]/60;return[walk(8+Math.max(0,t-run)),[run,8.5]]}
  if(s.type==='K')return[[w<=3?20:w<=8?30:w===13?20:35,6],[10,2.5]];
  if(s.type==='P')return[walk(w===5?36:90)];
  if(w===10)return[walk(48),[12,8]];
@@ -278,10 +329,9 @@ function shareView(s){const e=energyText(s);
  return'<div class="card hero" style="margin-bottom:8px"><div class="mut">Hyrox 2027 · '+nice(s.date)+' · '+Math.max(0,days(s.date,RACE))+' dage til start</div><h1 style="margin:4px 0">'+esc(s.title)+'</h1><div class="mut">'+e+'</div></div><div class="card">'+shareLines(s).map(t=>'<div class="li" style="padding:6px 2px;justify-content:flex-start">• '+esc(t)+'</div>').join('')+'</div><div class="btns">'+(navigator.share?'<button class="btn p" data-send="'+s.id+'">Send som tekst</button>':'')+'<button class="btn" data-closeshare>Luk</button></div>'}
 
 /* seneste knæsignal */
-function lastKnee(){const d=doneList();for(let i=d.length-1;i>=0;i--){const l=L(d[i].id);if(l.kb!=null||l.ka!=null||l.kn!=null||l.swell)return{s:d[i],l}}return null}
-function kneeBanner(){const k=lastKnee();if(!k)return'';
- if(k.l.swell)return'<div class="warn"><b>Hævelse eller låsning er registreret.</b> Hold pause fra træningen, og få knæet undersøgt, før næste pas.</div>';
- if(bad(k.l))return'<div class="warn"><b>Knæet har reageret (over 3).</b> Næste pas: kortere bevægelse, ét sæt mindre, gang i stedet for løb.</div>';
+function kneeBanner(){const t=today(),r=kneeSignals().filter(k=>k.d>addDays(t,-7)&&k.d<=t);
+ if(r.some(k=>k.swell))return'<div class="warn"><b>Hævelse eller låsning er registreret.</b> Hold pause fra træningen, og få knæet undersøgt, før næste pas.</div>';
+ if(r.some(k=>k.v>3))return'<div class="warn"><b>Knæet har reageret (over 3).</b> Næste pas: kortere bevægelse, ét sæt mindre, gang i stedet for løb.</div>';
  return''}
 
 /* ---------- VISNINGER ---------- */
@@ -292,17 +342,34 @@ const curWeek=()=>Math.max(0,Math.min(13,Math.floor(days(W1,today())/7)+1));
 function delivery(w){const l=sessions(w).filter(s=>!s.opt&&!s.day&&s.type!=='R');return[l.filter(s=>L(s.id).done).length,l.length]}
 function row(s){const l=L(s.id);return'<button class="row'+(l.done?' ok':'')+'" data-open="'+s.id+'"><span class="box">'+(l.done?'✓':'')+'</span><span class="nm">'+esc(s.title)+(s.opt?'<span class="tag">valgfri</span>':'')+'<small>'+nice(s.date)+(l.done&&l.ka!=null?' · knæ efter '+l.ka:'')+'</small></span></button>'}
 function scale(id,field,label){const v=L(id)[field];return'<label>'+label+'</label><div class="k">'+[...Array(11).keys()].map(i=>'<button data-k="'+field+'" data-v="'+i+'" data-id="'+id+'" aria-label="'+label+' '+i+'" class="'+(v===i?'on'+(i>3?' hi':''):'')+'">'+i+'</button>').join('')+'</div>'}
+const draft=()=>S.draft||(S.draft={date:'',t:'Gang',min:'',km:'',txt:''});
+const actLine=a=>a.t+(a.min?' · '+a.min+' min.':'')+(a.km?' · '+f(a.km)+' km':'');
+function logCard(date){
+ const d=draft(),day=d.date||date,list=acts(day),prev=Object.keys(db.act).sort().reverse().reduce((r,k)=>r||db.act[k].slice().reverse().find(a=>a.t===d.t),null);
+ let h='<h2>Det har jeg trænet</h2><div class="card">';
+ h+='<label>Dato</label><input type="date" data-d="date" value="'+day+'" max="'+today()+'">';
+ h+='<label>Type</label><select data-d="t">'+Object.keys(TYPES).map(t=>'<option'+(t===d.t?' selected':'')+'>'+t+'</option>').join('')+'</select>';
+ h+='<div class="g3" style="grid-template-columns:1fr 1fr"><div><label>Minutter</label><input inputmode="numeric" data-d="min" value="'+esc(d.min)+'"></div><div><label>Km</label><input inputmode="decimal" data-d="km" value="'+esc(d.km)+'"></div></div>';
+ h+='<label>Øvelser, sæt, kg og tider</label><textarea rows="3" data-d="txt" placeholder="fx Knæ: 3 × 10 benstræk med elastik">'+esc(d.txt)+'</textarea>';
+ if(prev)h+='<button class="btn w" data-same style="margin-top:8px">Samme som sidst ('+d.t+')</button>';
+ h+='<button class="btn w p" data-add="'+day+'" style="margin-top:8px">Gem træningen</button></div>';
+ h+=list.map((a,i)=>'<div class="card"><div class="li" style="padding:0"><span><b>'+esc(actLine(a))+'</b><br><span class="mut" style="white-space:pre-line">'+esc(a.txt||'')+'</span></span><button class="ib" data-rm="'+i+'" data-date="'+day+'" aria-label="Slet">✕</button></div></div>').join('');
+ if(list.some(a=>a.t==='Padel'))h+='<div class="warn">Din aftale med dig selv: ingen padel frem til 28. marts.</div>';
+ if(list.some(a=>a.t==='Løb')&&db.gate.g1!==true)h+='<div class="warn">Løb er registreret, før knæene er undersøgt.</div>';
+ return h}
+const whyCard=s=>{const w=adapt(s).why;return w.length?'<div class="card"><b>Justeret efter din log</b>'+w.map(t=>'<div class="mut">• '+t+'</div>').join('')+'</div>':''};
 function sessionView(s){
  const l=L(s.id),ch=l.ch||{};
  let h='<div class="top"><button class="ib" data-back aria-label="Tilbage">‹</button><div class="d" style="text-transform:none">'+nice(s.date)+'</div><span style="width:44px"></span></div><h1>'+esc(s.title)+'</h1>';
- h+=kneeBanner()+'<div class="card">'+scale(s.id,'kb','Knæ før (0 = ingen smerte)')+'</div>';
+ h+=kneeBanner()+whyCard(s)+'<div class="card">'+scale(s.id,'kb','Knæ før (0 = ingen smerte)')+'</div>';
  const en=energyText(s);if(en)h+='<div class="card"><b>'+en+'</b><div class="mut">Skøn ud fra '+f(weight())+' kg. Ret vægten under Mere.</div></div>';
  h+='<button class="btn w" data-share="'+s.id+'" style="margin-bottom:10px">Vis dagens program til deling</button>';
- h+=itemsOf(s).map((x,i)=>'<button class="row ex-r'+(ch[i]?' ok':'')+'" data-ch="'+i+'" data-id="'+s.id+'"><span class="box">'+(ch[i]?'✓':'')+'</span><span class="nm">'+esc(x.n)+'<small>'+esc(x.d)+(trains(x.n)&&!s.day?'<br><span class="pos">Træner: '+trains(x.n)+'</span>':s.type==='G'?'<br><span class="pos">Træner: '+trains(x.n)+'</span>':'')+'</small></span></button>').join('');
+ h+=itemsOf(s).map((x,i)=>'<button class="row ex-r'+(ch[i]?' ok':'')+'" data-ch="'+i+'" data-id="'+s.id+'"><span class="box">'+(ch[i]?'✓':'')+'</span><span class="nm">'+esc(x.n)+'<small>'+esc(x.d)+(trains(x.n)&&!s.day?'<br><span class="pos">Træner: '+trains(x.n)+'</span>':s.type==='G'?'<br><span class="pos">Træner: '+trains(x.n)+'</span>':'')+'</small></span></button>'+(s.day?'':'<input style="margin:-2px 0 10px" placeholder="Det lavede jeg (sæt, kg, tid)" data-did="'+i+'" data-id="'+s.id+'" value="'+esc((l.did||{})[i]||'')+'">')).join('');
  h+='<h2>Efter passet</h2><div class="card">'+scale(s.id,'ka','Knæ lige efter')+scale(s.id,'kn','Knæ næste morgen')+'<button class="sw'+(l.swell?' on':'')+'" data-swell="'+s.id+'" style="margin-top:10px"><span><b>Hævelse eller låsning</b><small>Slå til, hvis knæet hæver, låser eller giver efter</small></span><i></i></button>';
  h+='<div class="g3"><div><label>Minutter</label><input inputmode="numeric" data-f="min" data-id="'+s.id+'" value="'+esc(l.min??'')+'"></div><div><label>Km til fods</label><input inputmode="decimal" data-f="km" data-id="'+s.id+'" value="'+esc(l.km??'')+'"></div><div><label>Anstrengelse 1–10</label><input inputmode="numeric" data-f="rpe" data-id="'+s.id+'" value="'+esc(l.rpe??'')+'"></div></div>';
  h+='<label>Note</label><textarea rows="2" data-f="note" data-id="'+s.id+'">'+esc(l.note||'')+'</textarea></div>';
  h+='<button class="btn w'+(l.done?'':' p')+'" data-done="'+s.id+'">'+(l.done?'Fortryd gennemført':'Markér passet gennemført')+'</button>';
+ if(s.date<=today())h+=logCard(s.date);
  h+='<p class="note">Højst 3 ud af 10, og væk næste morgen. Smerter i brystet, svimmelhed eller usædvanlig åndenød: stop, og ring 112, hvis det ikke går over straks.</p>';
  return h}
 function viewToday(){
@@ -311,35 +378,47 @@ function viewToday(){
  const miss=doneList().filter(s=>L(s.id).kn==null&&L(s.id).done<t).pop();
  if(miss)h+='<button class="row" data-open="'+miss.id+'"><span class="box">!</span><span class="nm">Hvordan var knæet næste morgen?<small>'+esc(miss.title)+' · '+nice(miss.date)+'</small></span></button>';
  h+=kneeBanner();
+ const dm=(db.day[t]||{}).m;
+ h+='<div class="card"><label>Knæ i morges (0 = ingen smerte)</label><div class="k">'+[...Array(11).keys()].map(i=>'<button data-m="'+i+'" aria-label="Knæ i morges '+i+'" class="'+(dm===i?'on'+(i>3?' hi':''):'')+'">'+i+'</button>').join('')+'</div></div>';
  if(db.gate.g1!==true)h+='<div class="warn">Ingen løbetræning, før knæene er undersøgt (senest 15. januar). <button class="lnk" data-tab="more">Åbn porte</button></div>';
  if(db.gate.g3===false)h+='<div class="warn"><b>Port 28. februar er ikke opfyldt.</b> Aftalen er: stop eller udskyd.</div>';
  const next=list.find(s=>s.date===t&&!L(s.id).done)||all().find(s=>s.date>t&&!s.day&&!L(s.id).done);
- if(next)h+='<div class="card rec"><b>'+(next.date===t?'I dag':'Næste pas')+': '+esc(next.title)+'</b><p class="why">'+nice(next.date)+(energyText(next)?' · '+energyText(next):'')+'</p><button class="btn p" data-open="'+next.id+'">Åbn passet</button><button class="btn w" data-share="'+next.id+'" style="margin-top:8px">Vis dagens program til deling</button></div>';
+ if(next)h+='<div class="card rec"><b>'+(next.date===t?'I dag':'Næste pas')+': '+esc(next.title)+'</b><p class="why">'+nice(next.date)+(energyText(next)?' · '+energyText(next):'')+'</p>'+adapt(next).why.map(x=>'<p class="why">• '+x+'</p>').join('')+'<button class="btn p" data-open="'+next.id+'">Åbn passet</button><button class="btn w" data-share="'+next.id+'" style="margin-top:8px">Vis dagens program til deling</button></div>';
+ h+=logCard(t);
  if(NOTE[w])h+='<p class="note">'+NOTE[w]+'</p>';
  const d=delivery(w);
  h+='<h2>Ugens dage'+(d[1]?' · '+d[0]+' af '+d[1]:'')+'</h2>'+(list.map(row).join(''));
  return h}
 function viewPlan(){return'<h1>Alle træninger</h1>'+WEEKS.map(w=>{const d=delivery(w);return'<details class="statsec"'+(w===curWeek()?' open':'')+'><summary class="sh">Uge '+w+' · '+PHASE(w)+(d[1]?' <span class="tag">'+d[0]+'/'+d[1]+'</span>':'')+'</summary>'+(NOTE[w]?'<p class="note">'+NOTE[w]+'</p>':'')+sessions(w).map(row).join('')+'</details>'}).join('')}
 function chart(){
- const d=doneList().map(s=>L(s.id)).filter(l=>l.ka!=null||l.kn!=null||l.kb!=null).slice(-20);
+ const by={};doneList().forEach(s=>{const l=L(s.id);if(l.ka!=null||l.kn!=null)(by[l.done]=by[l.done]||{}).ka=l.ka,by[l.done].kn=l.kn});Object.keys(db.day).forEach(k=>{if(db.day[k].m!=null){by[k]=by[k]||{};by[k].m=db.day[k].m}});
+ const d=Object.keys(by).sort().slice(-20).map(k=>by[k]);
  if(!d.length)return'<div class="card mut">Ingen knætal endnu.</div>';
  const X=i=>d.length===1?160:20+i*(290/(d.length-1)),Y=v=>110-v*10;
  const line=(f,col)=>{const p=d.map((l,i)=>l[f]!=null?[X(i),Y(l[f])]:null).filter(Boolean);return'<polyline fill="none" stroke="'+col+'" stroke-width="2.5" points="'+p.join(' ')+'"/>'+p.map(q=>'<circle cx="'+q[0]+'" cy="'+q[1]+'" r="3.5" fill="'+col+'"/>').join('')};
- return'<div class="card"><svg class="chart" viewBox="0 0 320 120" role="img" aria-label="Knæsmerte pr. pas"><line x1="14" x2="316" y1="'+Y(3)+'" y2="'+Y(3)+'" stroke="var(--red)" stroke-dasharray="4 4"/><text x="0" y="'+(Y(3)+4)+'" fill="var(--mut)" font-size="10">3</text>'+line('ka','var(--acc)')+line('kn','var(--gold,#fbbf24)')+'</svg><div class="mut"><span class="pos">●</span> efter passet &nbsp; <span style="color:#fbbf24">●</span> næste morgen &nbsp; stiplet = grænsen</div></div>'}
+ return'<div class="card"><svg class="chart" viewBox="0 0 320 120" role="img" aria-label="Knæsmerte pr. pas"><line x1="14" x2="316" y1="'+Y(3)+'" y2="'+Y(3)+'" stroke="var(--red)" stroke-dasharray="4 4"/><text x="0" y="'+(Y(3)+4)+'" fill="var(--mut)" font-size="10">3</text>'+line('ka','var(--acc)')+line('kn','var(--gold,#fbbf24)')+line('m','#60a5fa')+'</svg><div class="mut"><span class="pos">●</span> efter passet &nbsp; <span style="color:#fbbf24">●</span> næste morgen &nbsp; <span style="color:#60a5fa">●</span> i morges &nbsp; stiplet = grænsen</div></div>'}
+const planMin=w=>core(w).concat(sessions(w).filter(s=>s.day&&s.type==='G')).filter(s=>!s.opt&&s.type!=='R').reduce((a,s)=>a+(s.type==='G'?parseInt(s.items[0].n.replace('Gang, ',''),10):(energy(s)||{min:0}).min),0);
+function actual(w){const ds=sessions(w).map(s=>s.date);let min=0,km=0;
+ const inW=d=>w===0?d<W1:d>=addDays(W1,(w-1)*7)&&d<addDays(W1,w*7);
+ Object.keys(db.act).filter(inW).forEach(d=>acts(d).forEach(a=>{min+=num(a.min)||0;if(a.t==='Gang'||a.t==='Løb')km+=num(a.km)||0}));
+ doneList().filter(s=>inW(L(s.id).done)).forEach(s=>{const e=energy(s);min+=num(L(s.id).min)||(e?e.min:0);km+=num(L(s.id).km)||0});
+ return{min:Math.round(min),km:Math.round(km*10)/10}}
+function compare(){return'<h2>Plan mod faktisk</h2><div class="card">'+WEEKS.filter(w=>w<=curWeek()).map(w=>{const a=actual(w),p=planMin(w);return'<div class="li"><span style="width:54px">Uge '+w+'</span><span style="flex:1">'+a.min+' min. · '+f(a.km)+' km</span><span class="mut">plan '+p+' min.</span></div>'}).join('')+'<p class="note">Faktisk = gennemførte pas plus alt, du har logget.</p></div>'}
+function history(){const k=Object.keys(db.act).filter(d=>acts(d).length).sort().reverse();return k.length?'<h2>Din træningslog</h2><div class="card">'+k.map(d=>acts(d).map(a=>'<div class="li" style="justify-content:flex-start;gap:10px"><span style="width:88px">'+nice(d)+'</span><span>'+esc(actLine(a))+(a.txt?'<br><span class="mut">'+esc(a.txt)+'</span>':'')+'</span></div>').join('')).join('')+'</div>':''}
 function viewStats(){
  const t=today(),due=all().filter(s=>!s.opt&&!s.day&&s.type!=='R'&&(s.date<=t||L(s.id).done)),done=due.filter(s=>L(s.id).done).length,d=doneList();
- const km=d.reduce((a,s)=>a+(num(L(s.id).km)||0),0),min=d.reduce((a,s)=>a+(num(L(s.id).min)||0),0),mx=d.reduce((a,s)=>Math.max(a,num(L(s.id).km)||0),0);
+ const tot=WEEKS.reduce((a,w)=>{const x=actual(w);return[a[0]+x.km,a[1]+x.min]},[0,0]),km=tot[0],min=tot[1],mx=d.reduce((a,s)=>Math.max(a,num(L(s.id).km)||0),0);
  const tile=(b,s)=>'<div class="tile"><b>'+b+'</b><span>'+s+'</span></div>';
  let h='<h1>Leverance og knæ</h1><div class="g3">'+tile(due.length?Math.round(done/due.length*100)+'%':'–','leverance')+tile(done+'/'+due.length,'planlagte pas')+tile(d.length,'pas i alt')+tile(String(Math.round(km*10)/10).replace('.',','),'km til fods')+tile(String(mx).replace('.',','),'længste pas, km')+tile(Math.round(min),'minutter')+'</div>';
- h+='<h2>Knæstatus</h2>'+chart()+'<h2>Uge for uge</h2><div class="card">'+WEEKS.map(w=>{const x=delivery(w);return x[1]?'<div class="li"><span style="width:54px">Uge '+w+'</span><div class="bar" style="flex:1"><i style="width:'+x[0]/x[1]*100+'%"></i></div><span>'+x[0]+'/'+x[1]+'</span></div>':''}).join('')+'</div>';
+ h+=compare()+'<h2>Knæstatus</h2>'+chart()+'<h2>Uge for uge</h2><div class="card">'+WEEKS.map(w=>{const x=delivery(w);return x[1]?'<div class="li"><span style="width:54px">Uge '+w+'</span><div class="bar" style="flex:1"><i style="width:'+x[0]/x[1]*100+'%"></i></div><span>'+x[0]+'/'+x[1]+'</span></div>':''}).join('')+'</div>'+history();
  return h}
 const GATES=[['g1','15. januar','Knæene er undersøgt, og du har grønt lys','Ingen løbetræning endnu'],['g2','31. januar','3 km gang og løb','Planen ændres til ren gang'],['g3','28. februar','8 km til fods og alle stationer prøvet','Stop eller udskyd']];
 function viewMore(){
  let h='<h1>Mere</h1><h2>Porte</h2>'+GATES.map(g=>'<div class="card"><b>'+g[1]+': '+g[2]+'</b><div class="mut">Ellers: '+g[3]+'</div><div class="chips" style="margin-top:8px">'+[['yes',true,'Opfyldt'],['no',false,'Ikke opfyldt'],['wait',null,'Afventer']].map(o=>'<button class="chip'+(db.gate[g[0]]===o[1]?' on':'')+'" data-gate="'+g[0]+'" data-v="'+o[0]+'">'+o[2]+'</button>').join('')+'</div></div>').join('');
- h+='<h2>Din vægt til kalorieskøn</h2><div class="card"><input inputmode="decimal" data-kg value="'+esc(db.kg??'')+'" placeholder="90"><p class="note">Gemmes kun på denne enhed.</p></div>';
+ h+='<h2>Din vægt til kalorieskøn</h2><div class="card"><input inputmode="decimal" data-kg value="'+esc(db.kg??'')+'" placeholder="92"><p class="note">Gemmes kun på denne enhed.</p></div>';
  h+='<h2>Løbsdagen</h2><div class="card mut">8 × 1 km sammen, og efter hver km én station: SkiErg 1.000 m, sled push 50 m (152 kg), sled pull 50 m (103 kg), burpee broad jumps 80 m, roning 1.000 m, farmers carry 200 m (2 × 24 kg), lunges 100 m (20 kg), 100 wall balls (6 kg). Arbejdet på stationerne kan deles frit. Tjek regler og tider på hyrox.com før start.</div>';
  h+='<h2>Dine data</h2><div class="card"><div class="mut">Alt gemmes kun på denne enhed. Tag en sikkerhedskopi en gang imellem.</div><div class="btns" style="margin-top:8px"><button class="btn" data-exp>Gem sikkerhedskopi</button><button class="btn" data-imp>Gendan fra fil</button></div><input type="file" id="imp" accept=".json,application/json" hidden></div>';
- h+='<h2>Sådan bruger du appen</h2><div class="guide"><p><b>I dag:</b> åbn passet, sæt knætal før, hak øvelserne af, sæt knætal efter, og markér gennemført.</p><p><b>Næste morgen:</b> appen spørger om knæet. Det tal styrer løbetrinnet: roligt knæ flytter dig ét trin op, reaktion ét trin ned.</p><p><b>Plan:</b> alle pas frem til løbet. Du må tage dem på andre dage.</p></div><p class="note">Appen er en træningsdagbog og erstatter ikke råd fra læge eller fysioterapeut.</p>';
+ h+='<h2>Sådan bruger du appen</h2><div class="guide"><p><b>Hver dag:</b> sæt knætal for morgenen, og log alt andet end dagens pas under "Det har jeg trænet". Dagens pas logger du i selve passet, så det ikke tælles to gange.</p><p><b>Tilpasning:</b> knæreaktion, stor belastning og manglende pas sænker niveauet. Rolige knæ efter lange gåture hæver gangtiden.</p><p><b>I dag:</b> åbn passet, sæt knætal før, hak øvelserne af, sæt knætal efter, og markér gennemført.</p><p><b>Næste morgen:</b> appen spørger om knæet. Det tal styrer løbetrinnet: roligt knæ flytter dig ét trin op, reaktion ét trin ned.</p><p><b>Plan:</b> alle pas frem til løbet. Du må tage dem på andre dage.</p></div><p class="note">Appen er en træningsdagbog og erstatter ikke råd fra læge eller fysioterapeut.</p>';
  return h}
 const TABS=[['today','I dag','<path d="M5 4h14v17H5zM8 9l2 2 4-4M8 16h8"/>'],['plan','Plan','<path d="M4 6h16M4 12h16M4 18h16"/>'],['stats','Fremgang','<path d="M4 20V10M10 20V4M16 20v-7M3 20h18"/>'],['more','Mere','<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>']];
 function render(keep){
@@ -357,20 +436,25 @@ document.addEventListener('click',e=>{
  if(d.share){S.share=d.share;return render()}
  if('closeshare'in d){S.share=null;return render()}
  if(d.send){const s=find(d.send);navigator.share({text:'Hyrox, '+nice(s.date)+': '+s.title+'\n'+shareLines(s).map(t=>'• '+t).join('\n')+(energyText(s)?'\n'+energyText(s):'')}).catch(()=>{});return}
+ if(d.open||d.tab||'back'in d)S.draft=null;
  if(d.tab){S.tab=d.tab;S.open=null;return render()}
  if(d.open){S.open=d.open;return render()}
  if('back'in d){S.open=null;return render()}
  if(d.ch!=null){const l=entry(d.id);l.ch=l.ch||{};l.ch[d.ch]=!l.ch[d.ch]}
  else if(d.k){const l=entry(d.id),v=+d.v;l[d.k]=l[d.k]===v?null:v}
  else if(d.swell){const l=entry(d.swell);l.swell=!l.swell}
- else if(d.done){const l=entry(d.done),s=find(d.done);if(l.done){delete l.done;delete l.lv;delete l.walk}else{if(s.run){l.walk=walkOnly();if(!l.walk)l.lv=runLevel(s.id)}l.done=today();S.flash='Passet er gemt. Skriv knætallet ind igen i morgen.'}save();return render(!l.done)}
+ else if(d.done){const l=entry(d.done),s=find(d.done);if(l.done){delete l.done;delete l.lv;delete l.walk;delete l.lw;delete l.cut;delete l.wm}else{const a=adapt(s);l.lw=a.lw;l.cut=a.cut;l.wm=a.walk;if(s.run){l.walk=walkOnly();if(!l.walk)l.lv=runLevel(s.id)}l.done=today();S.flash='Passet er gemt. Skriv knætallet ind igen i morgen.'}save();return render(!l.done)}
+ else if(d.m!=null){const t=today(),x=db.day[t]||(db.day[t]={}),v=+d.m;x.m=x.m===v?null:v}
+ else if('same'in d){const q=draft(),p=Object.keys(db.act).sort().reverse().reduce((r,k)=>r||db.act[k].slice().reverse().find(a=>a.t===q.t),null);if(p)Object.assign(q,{min:p.min,km:p.km,txt:p.txt});return render(true)}
+ else if(d.add){const q=draft();if(!q.min&&!q.km&&!q.txt){S.flash='Skriv minutter, km eller øvelser først.';return render()}const day=q.date||d.add;(db.act[day]=db.act[day]||[]).push({t:q.t,min:q.min,km:q.km,txt:q.txt});S.draft={date:q.date,t:q.t,min:'',km:'',txt:''};S.flash='Træningen er gemt.';save();return render()}
+ else if(d.rm!=null){if(!confirm('Slet denne træning?'))return;db.act[d.date].splice(+d.rm,1)}
  else if(d.gate){db.gate[d.gate]=d.v==='yes'?true:d.v==='no'?false:null}
  else if('exp'in d){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(Object.assign({app:'hyrox'},db))],{type:'application/json'}));a.download='hyrox-backup-'+today()+'.json';a.click();return}
  else if('imp'in d){document.getElementById('imp').click();return}
  else return;
  save();render(true)});
-document.addEventListener('input',e=>{const t=e.target;if('kg'in t.dataset){db.kg=t.value;save()}if(t.dataset.f){entry(t.dataset.id)[t.dataset.f]=t.value;save()}});
-document.addEventListener('change',e=>{const t=e.target;if(t.id!=='imp'||!t.files[0])return;t.files[0].text().then(x=>{const o=JSON.parse(x);if(o.app!=='hyrox'||!o.log)throw 0;if(!confirm('Erstat dine data på denne enhed med sikkerhedskopien?'))return;db={kg:o.kg,log:o.log,gate:Object.assign({g1:null,g2:null,g3:null},o.gate)};save();S.flash='Data er gendannet.';render()}).catch(()=>{S.flash='Filen kunne ikke læses som Hyrox-sikkerhedskopi.';render()})});
+document.addEventListener('input',e=>{const t=e.target;if('kg'in t.dataset){db.kg=t.value;save()}if(t.dataset.f){entry(t.dataset.id)[t.dataset.f]=t.value;save()}if(t.dataset.did!=null){const l=entry(t.dataset.id);(l.did=l.did||{})[t.dataset.did]=t.value;save()}if(t.dataset.d){draft()[t.dataset.d]=t.value}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.d==='t'||t.dataset.d==='date'){draft()[t.dataset.d]=t.value;return render(true)}if(t.id!=='imp'||!t.files[0])return;t.files[0].text().then(x=>{const o=JSON.parse(x);if(o.app!=='hyrox'||!o.log)throw 0;if(!confirm('Erstat dine data på denne enhed med sikkerhedskopien?'))return;db={kg:o.kg,log:o.log,gate:Object.assign({g1:null,g2:null,g3:null},o.gate),act:o.act||{},day:o.day||{},seed:o.seed||2};save();S.flash='Data er gendannet.';render()}).catch(()=>{S.flash='Filen kunne ikke læses som Hyrox-sikkerhedskopi.';render()})});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!S.open)render(true)});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.hyroxPlan={weeks:WEEKS,sessions,phase:PHASE,note:NOTE,nice};
