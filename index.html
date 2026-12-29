@@ -172,9 +172,19 @@ if(seeded3){const o=db.log.w1S||{},ids=[...Array(9).keys()];
  const day=db.act['2026-12-28']=db.act['2026-12-28']||[];
  [{t:'Hyrox-stationer',min:'',km:'',txt:'Farmers carry 200 m, 2 × 16 kg kettlebells'},{t:'Knætræning',min:'',km:'',txt:'3 runder:\nWall sit med bold mellem benene, 40 sek.\nTerminal knee extension med elastik, 12 langsomme pr. ben\nTibialis raise mod væg, 12'}].forEach(a=>{if(!day.some(x=>x.t===a.t&&x.txt===a.txt))day.push(a)});
  db.seed=3}
+/* Bevægelsen 29/12. Har brugeren selv logget en type den dag, lægges den ikke ind igen. */
+const seeded4=db.seed<4;
+if(seeded4){const d='2026-12-29',day=db.act[d]=db.act[d]||[],has=new Set(day.map(a=>a.t));
+ [['Andet','10','','Morgenstrækrutine: 10 øvelser à 1 min.'],
+  ['Knætræning','','','Wall sit med bold, knæ ca. 90°: 3 × 40 sek.\nTerminal knee extension med elastik: 15 langsomme pr. ben\nTibialis raise mod væg: 15\nBalance, 2 runder: 1 min. højre ben, 1 min. venstre ben'],
+  ['SkiErg / roning','10','','SkiErg: 1.883 m'],['SkiErg / roning','10','','Roning: 2.084 m'],['Gang','20','2','Løbebånd'],['Cykel','24','','Kondicykel: 20 min. 6.280 m + 4 min. cool down\nHele dagens kardio: 1 t. 14 min., snitpuls 131 (pulsbælte), 566 kcal']]
+ .forEach(x=>{if(!has.has(x[0]))day.push({t:x[0],min:x[1],km:x[2],txt:x[3]})});
+ const k=db.day[d]=db.day[d]||{};if(k.m==null)k.m=1;
+ const y=db.log.w1S;if(y&&y.kn==null)y.kn=1;
+ db.seed=4}
 let saveErr=false;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));saveErr=false}catch(e){saveErr=true}};
-if(seeded||seeded3)save();
+if(seeded||seeded3||seeded4)save();
 
 /* ---------- PLAN ---------- */
 /* Gå/løb-trin: et trin op efter hvert løbepas med rolige knæ, et trin ned efter et pas med reaktion */
