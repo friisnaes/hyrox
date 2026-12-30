@@ -182,9 +182,16 @@ if(seeded4){const d='2026-12-29',day=db.act[d]=db.act[d]||[],has=new Set(day.map
  const k=db.day[d]=db.day[d]||{};if(k.m==null)k.m=1;
  const y=db.log.w1S;if(y&&y.kn==null)y.kn=1;
  db.seed=4}
+/* Træningen 30/12. Gåturen tæller som dagens pas, så den ikke står to gange. Knætal udfylder brugeren. */
+const seeded5=db.seed<5;
+if(seeded5){const d='2026-12-30',day=db.act[d]=db.act[d]||[],has=new Set(day.map(a=>a.t)),o=db.log.w1L||{};
+ db.log.w1L=Object.assign({},o,{done:o.done||d,walk:true,lw:1,cut:0,wm:o.wm||0,min:o.min||'20',km:o.km||'2',note:o.note||'2 × 10 min. gang, 6 km/t. Hele træningen: 70 min., snitpuls 125.'});
+ [['Andet','6','','6 strækøvelser à 1 min.'],['Knætræning','','','3 runder knæøvelser + 1 min. balance på hvert ben'],['Hyrox-stationer','','','Prøve: sled push 2 × 10 m, 130 kg\nSled pull 2 × 10 m, 102 kg']]
+ .forEach(x=>{if(!has.has(x[0]))day.push({t:x[0],min:x[1],km:x[2],txt:x[3]})});
+ db.seed=5}
 let saveErr=false;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));saveErr=false}catch(e){saveErr=true}};
-if(seeded||seeded3||seeded4)save();
+if(seeded||seeded3||seeded4||seeded5)save();
 
 /* ---------- PLAN ---------- */
 /* Gå/løb-trin: et trin op efter hvert løbepas med rolige knæ, et trin ned efter et pas med reaktion */
